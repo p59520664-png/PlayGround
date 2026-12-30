@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Bearhunt 1891</title>
+  <style>
+    :root { --ink:#f4e7c8; --gold:#d7a94d; --rust:#9b412c; --green:#344a32; }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#15170f; font-family:Georgia,"Times New Roman",serif; color:var(--ink); }
+    canvas { display:block; width:100%; height:100%; }
+    #grain { position:fixed; inset:0; pointer-events:none; z-index:4; opacity:.12; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"); }
+    #crosshair { position:fixed; left:50%; top:50%; width:17px; height:17px; transform:translate(-50%,-50%); z-index:5; opacity:.9; }
+    #crosshair:before,#crosshair:after { content:""; position:absolute; background:rgba(250,245,220,.9); box-shadow:0 0 3px #1a160a; }
+    #crosshair:before { width:17px; height:1px; left:0; top:8px; } #crosshair:after { width:1px; height:17px; left:8px; top:0; }
+    #hud { position:fixed; inset:0; z-index:6; pointer-events:none; }
+    #top { position:absolute; left:24px; right:24px; top:18px; display:flex; justify-content:space-between; align-items:flex-start; text-shadow:0 2px 3px #000; }
+    .title { font-size:23px; letter-spacing:.12em; text-transform:uppercase; } .title small { display:block; margin-top:-2px; color:var(--gold); font-size:10px; letter-spacing:.42em; }
+    #score { text-align:right; } #score strong { display:block; font-size:25px; color:#fff5d6; } #score span { color:#d4c79c; font-size:11px; letter-spacing:.18em; text-transform:uppercase; }
+    #bars { position:absolute; left:24px; bottom:22px; width:min(280px,38vw); }
+    .bar-row { display:flex; align-items:center; gap:9px; margin-top:7px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
+    .bar { height:12px; flex:1; border:2px solid #dac797; background:#2a2118; box-shadow:0 2px 5px #000b; transform:skewX(-8deg); overflow:hidden; }
+    .fill { height:100%; width:100%; background:linear-gradient(90deg,#7e241c,#bd5938); transition:width .15s; }
+    #ammoBox { position:absolute; right:24px; bottom:20px; text-align:right; text-shadow:0 2px 4px #000; }
+    #weaponName { display:block; color:#d7ca9e; font-size:11px; letter-spacing:.22em; text-transform:uppercase; }
+    #ammo { display:block; margin-top:-2px; font-size:44px; line-height:1; } #ammo span { color:#c3a96c; font-size:18px; }
+    #message { position:absolute; left:50%; top:31%; transform:translateX(-50%); min-width:260px; text-align:center; opacity:0; transition:opacity .25s; font-size:16px; letter-spacing:.16em; text-transform:uppercase; text-shadow:0 2px 5px #000; }
+    #overlay { position:absolute; inset:0; z-index:20; display:grid; place-items:center; background:radial-gradient(circle at 50% 43%,rgba(75,87,58,.2),rgba(10,12,8,.94)); pointer-events:auto; }
+    #overlay.hidden { display:none; }
+    .panel { width:min(580px,calc(100% - 36px)); padding:32px 38px 28px; text-align:center; border:1px solid rgba(216,181,111,.55); background:rgba(25,29,21,.94); box-shadow:0 18px 70px #000b,inset 0 0 40px #0007; }
+    .panel h1 { margin:0; font-size:clamp(42px,8vw,74px); line-height:.82; letter-spacing:.06em; text-transform:uppercase; } .panel h1 span { display:block; margin-top:10px; color:var(--gold); font-size:.25em; letter-spacing:.55em; }
+    .panel p { max-width:430px; margin:20px auto; color:#cfc29e; line-height:1.6; }
+    button { border:1px solid #b89555; background:linear-gradient(#76613a,#4a3a20); color:#fff3c9; min-width:210px; height:48px; font:700 14px Georgia,serif; letter-spacing:.18em; text-transform:uppercase; cursor:pointer; box-shadow:0 5px 16px #0008; }
+    button:hover { filter:brightness(1.15); }
+    .controls { display:flex; justify-content:center; flex-wrap:wrap; gap:18px; color:#d3c69d; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+    .controls b { color:#fff2c7; }
+    #damage { position:fixed; inset:0; z-index:7; pointer-events:none; opacity:0; background:radial-gradient(circle,transparent 45%,rgba(140,28,18,.75)); transition:opacity .12s; }
+    #touch { display:none; position:fixed; inset:0; z-index:10; pointer-events:none; }
+    #stick { position:absolute; left:22px; bottom:108px; width:110px; height:110px; border:1px solid rgba(229,211,159,.25); border-radius:50%; background:rgba(29,35,24,.2); pointer-events:auto; }
+    #knob { position:absolute; left:35px; top:35px; width:40px; height:40px; border-radius:50%; background:rgba(231,215,171,.35); }
+    .touch-btn { position:absolute; right:22px; width:74px; height:74px; border:1px solid rgba(229,211,159,.5); border-radius:50%; background:rgba(41,49,31,.62); color:#f5e8c2; font:700 13px Georgia,serif; pointer-events:auto; }
+    #fireTouch { bottom:118px; } #knifeTouch { bottom:34px; right:110px; }
+    @media (pointer:coarse), (max-width:800px) { #touch { display:block; } #bars { bottom:18px; left:140px; width:170px; } #ammoBox { bottom:16px; } #crosshair { display:none; } }
+    @media (max-width:600px) { #top { left:12px; right:12px; top:10px; } .title { font-size:16px; } #bars { left:12px; bottom:10px; width:150px; } #ammoBox { right:12px; } #ammo { font-size:34px; } }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas><div id="grain"></div><div id="crosshair"></div><div id="damage"></div>
+  <div id="hud">
+    <div id="top"><div class="title">Bearhunt <small>Territory 1891</small></div><div id="score"><strong id="kills">0</strong><span>Bears felled</span></div></div>
+    <div id="bars"><div class="bar-row"><span>Health</span><div class="bar"><div id="health" class="fill"></div></div></div></div>
+    <div id="ammoBox"><span id="weaponName">Musket</span><span id="ammo">1 <span>/ 18</span></span></div>
+    <div id="message"></div>
+  </div>
+  <div id="touch"><div id="stick"><div id="knob"></div></div><button class="touch-btn" id="knifeTouch">KNIFE</button><button class="touch-btn" id="fireTouch">FIRE</button></div>
+  <div id="overlay">
+    <div class="panel"><h1>Bearhunt<span>Territory 1891</span></h1><p>Patrol the frozen timber. Keep your musket loaded and use the knife only when a bear gets close.</p><div class="controls"><span><b>WASD</b> Move</span><span><b>Mouse</b> Aim</span><span><b>Click</b> Fire</span><span><b>Q / 2</b> Knife</span><span><b>R</b> Reload</span></div><br><button id="start">Begin the hunt</button></div>
+  </div>
+<script>
+(() => {
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,dpr;function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const overlay=document.getElementById('overlay'),startBtn=document.getElementById('start'),healthEl=document.getElementById('health'),ammoEl=document.getElementById('ammo'),killsEl=document.getElementById('kills'),weaponName=document.getElementById('weaponName'),message=document.getElementById('message'),damageEl=document.getElementById('damage');
+let running=false,won=false,keys={},mouseX=W/2,weapon='musket',ammo=1,reserve=18,reloading=false,reloadTimer=0,kills=0,health=100,last=0,shake=0,flash=0,knifeTime=0;
+const player={x:500,y:450,a:0};
+let bears=[];
+function spawnBear(){const side=Math.floor(Math.random()*4);let x,y;if(side<2){x=Math.random()*1000;y=side?900:0}else{x=side===2?0:1000;y=Math.random()*900};bears.push({x,y,hp:3,max:3,a:Math.random()*6.28,hurt:0,attack:0,dead:false,fade:1});}
+for(let i=0;i<7;i++)spawnBear();
+const trees=[];for(let i=0;i<70;i++){let x=Math.random()*1000,y=Math.random()*900;if(Math.hypot(x-player.x,y-player.y)<100)y+=150;trees.push({x,y,s:.7+Math.random()*1.2,h:Math.random()*25,lean:(Math.random()-.5)*.3})}
+const rocks=[];for(let i=0;i<35;i++)rocks.push({x:Math.random()*1000,y:Math.random()*900,s:3+Math.random()*12});
+function showMessage(text){message.textContent=text;message.style.opacity=1;clearTimeout(showMessage.t);showMessage.t=setTimeout(()=>message.style.opacity=0,1300)}
+function reset(){clearTimeout(reloadTimer);player.x=500;player.y=450;player.a=0;health=100;ammo=1;reserve=18;kills=0;reloading=false;weapon='musket';bears=[];for(let i=0;i<7;i++)spawnBear();won=false;updateHud();}
+function updateHud(){healthEl.style.width=Math.max(0,health)+'%';killsEl.textContent=kills;if(weapon==='musket')ammoEl.innerHTML=ammo+' <span>/ '+reserve+'</span>';else ammoEl.innerHTML='\u2606';weaponName.textContent=weapon==='musket'?'Musket':'Knife';}
+startBtn.onclick=()=>{overlay.classList.add('hidden');if(won||health<=0)reset();running=true;canvas.requestPointerLock&&canvas.requestPointerLock();last=performance.now();requestAnimationFrame(loop)};
+addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){player.a+=e.movementX*.0025}else if(running){player.a+=(e.clientX-mouseX)*.004;mouseX=e.clientX}});
+addEventListener('mousedown',e=>{if(running&&e.button===0)action()});
+addEventListener('keydown',e=>{const key=e.key.toLowerCase();keys[key]=true;if(key==='r')reload();if(key==='q'||key==='2')equipKnife();if(key==='1')equipMusket();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('touchstart',e=>{if(running&&e.target===canvas){const t=e.changedTouches[0];aimTouch(t.clientX,t.clientY)}},{passive:true});
+ function aimTouch(x,y){const dx=x-W/2,dy=y-H*.72;player.a=norm(Math.atan2(dy,dx));}
+function equipKnife(){weapon='knife';updateHud();showMessage('Knife drawn')}function equipMusket(){weapon='musket';updateHud();showMessage('Musket ready')}
+function reload(){if(reloading||weapon!=='musket'||ammo>0||reserve<=0)return;reloading=true;showMessage('Packing the charge');reloadTimer=setTimeout(()=>{if(running&&!won){ammo=1;reserve--;reloading=false;updateHud()}},1350)}
+function action(){if(reloading)return;if(weapon==='knife'){knifeTime=.18;for(const b of bears){if(!b.dead&&Math.hypot(b.x-player.x,b.y-player.y)<58){b.hp-=2;b.hurt=.25;if(b.hp<=0)killBear(b)}}}else{if(ammo<=0){showMessage('Empty — reload');reload();return}ammo--;flash=.12;shake=8;updateHud();let target=null,targetDistance=Infinity;for(const b of bears){if(!b.dead){let dx=b.x-player.x,dy=b.y-player.y,ang=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(ang-player.a),Math.cos(ang-player.a)),dist=Math.hypot(dx,dy);if(Math.abs(diff)<.12+25/dist&&dist<260&&dist<targetDistance){target=b;targetDistance=dist}}}if(target){target.hp-=3;target.hurt=.3;if(target.hp<=0)killBear(target)}if(ammo===0)setTimeout(()=>{if(running&&weapon==='musket'&&ammo===0&&reserve>0)showMessage('Press R to reload')},300)}}
+function killBear(b){b.dead=true;kills++;updateHud();if(kills>=12){won=true;running=false;setTimeout(()=>{document.querySelector('.panel h1').innerHTML='Hunt complete<span>Territory cleared</span>';document.querySelector('.panel p').textContent=`You felled ${kills} bears. The timber is quiet—for now.`;startBtn.textContent='Hunt again';overlay.classList.remove('hidden')},600)}}
+function norm(a){while(a>Math.PI)a-=Math.PI*2;while(a< -Math.PI)a+=Math.PI*2;return a}
+function loop(t){if(!running)return;let dt=Math.min(.033,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)}
+function update(dt){if(keys.w||keys.arrowup)move(1,dt);if(keys.s||keys.arrowdown)move(-1,dt);if(keys.a||keys.arrowleft)player.a-=1.7*dt;if(keys.d||keys.arrowright)player.a+=1.7*dt;
+  for(const b of bears){if(b.dead){b.fade-=dt*.7;continue}let dx=player.x-b.x,dy=player.y-b.y,dist=Math.hypot(dx,dy);b.a=Math.atan2(dy,dx);if(b.hurt>0)b.hurt-=dt;if(dist>45){let spd=(dist<150?34:20)*(1+b.hurt*.2);b.x+=Math.cos(b.a)*spd*dt;b.y+=Math.sin(b.a)*spd*dt}else if(b.attack<=0){b.attack=1.1;health-=12;updateHud();damageEl.style.opacity=.8;setTimeout(()=>damageEl.style.opacity=0,110);shake=12;if(health<=0){running=false;setTimeout(()=>{document.querySelector('.panel h1').innerHTML='You fell<span>The bear won</span>';document.querySelector('.panel p').textContent=`You felled ${kills} bears before the territory claimed you.`;startBtn.textContent='Try again';overlay.classList.remove('hidden')},400)}}b.attack-=dt}
+  if(bears.every(b=>b.dead)){for(let i=0;i<5;i++)spawnBear()}
+  flash-=dt;if(knifeTime>0)knifeTime-=dt;if(shake>0)shake-=dt*24;
+}
+function move(dir,dt){let nx=player.x+Math.cos(player.a)*170*dt*dir,ny=player.y+Math.sin(player.a)*170*dt*dir;if(nx>25&&nx<975)player.x=nx;if(ny>25&&ny<875)player.y=ny}
+function project(x,y,z=0){let dx=x-player.x,dy=y-player.y,cs=Math.cos(-player.a),sn=Math.sin(-player.a),rx=dx*cs-dy*sn,ry=dx*sn+dy*cs;let scale=H/(ry+300);return {x:W/2+rx*scale,y:H*.72-z*scale,scale,ry}}
+function draw(){ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);let sky=ctx.createLinearGradient(0,0,0,H*.72);sky.addColorStop(0,'#8ba0a0');sky.addColorStop(.55,'#c2bda1');sky.addColorStop(1,'#7f846c');ctx.fillStyle=sky;ctx.fillRect(-10,-10,W+20,H*.72+10);
+ctx.fillStyle='#5d664f';ctx.beginPath();ctx.moveTo(0,H*.52);for(let x=0;x<=W;x+=50)ctx.lineTo(x,H*.50-Math.sin(x*.02)*18+Math.cos(x*.037)*3);ctx.lineTo(W,H*.72);ctx.lineTo(0,H*.72);ctx.fill();
+let ground=ctx.createLinearGradient(0,H*.55,0,H);ground.addColorStop(0,'#8b9274');ground.addColorStop(1,'#555941');ctx.fillStyle=ground;ctx.fillRect(0,H*.72,W,H*.28);
+ctx.globalAlpha=.12;ctx.fillStyle='#d9d7ba';for(let i=-5;i<12;i++){ctx.beginPath();ctx.ellipse(i*120+(player.x*.05)%120,H*.78+(i%3)*50,140,18,0,0,7);ctx.fill()}ctx.globalAlpha=1;
+let objects=[];for(const t of trees)objects.push({type:'tree',...t});for(const r of rocks)objects.push({type:'rock',...r});for(const b of bears)objects.push({type:'bear',b});objects.sort((a,b)=>{let pa=project(a.type==='bear'?a.b.x:a.x,a.type==='bear'?a.b.y:a.y).ry,pb=project(b.type==='bear'?b.b.x:b.x,b.type==='bear'?b.b.y:b.y).ry;return pb-pa});
+for(const o of objects){if(o.type==='tree')drawTree(o);else if(o.type==='rock')drawRock(o);else if(!o.b.dead||o.b.fade>0)drawBear(o.b)}
+ drawWeapon();ctx.restore();if(flash>0){ctx.fillStyle=`rgba(255,220,150,${flash*5})`;ctx.fillRect(0,0,W,H)}
+}
+function drawTree(t){let p=project(t.x,t.y);if(p.ry<10||p.ry>700)return;let h=95*p.scale*t.s,w=22*p.scale*t.s;ctx.save();ctx.globalAlpha=Math.min(1,p.ry/40);ctx.translate(p.x,p.y);ctx.fillStyle='#3a3328';ctx.beginPath();ctx.moveTo(-w*.25,0);ctx.lineTo(-w*.12,-h);ctx.lineTo(w*.12,-h);ctx.lineTo(w*.25,0);ctx.fill();ctx.fillStyle='#273a28';for(let i=0;i<5;i++){let y=-h*.25-i*h*.12,ww=w*(2-i*.22);ctx.beginPath();ctx.moveTo(0,y-h*.22);ctx.lineTo(-ww,y+h*.12);ctx.lineTo(ww,y+h*.12);ctx.fill()}ctx.restore()}
+function drawRock(r){let p=project(r.x,r.y);if(p.ry<10||p.ry>700)return;let s=r.s*p.scale;ctx.fillStyle='#777866';ctx.beginPath();ctx.moveTo(p.x-s,p.y);ctx.lineTo(p.x-s*.7,p.y-s*.5);ctx.lineTo(p.x+s*.3,p.y-s*.7);ctx.lineTo(p.x+s,p.y);ctx.fill()}
+function drawBear(b){let p=project(b.x,b.y);if(p.ry<10||p.ry>700)return;let s=Math.max(.15,400/p.ry);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(norm(b.a-player.a));ctx.globalAlpha=b.fade;ctx.scale(s,s);if(b.hurt>0)ctx.filter='brightness(1.8) sepia(.4)';ctx.fillStyle='#51402f';ctx.beginPath();ctx.ellipse(0,-20,22,32,-.15,0,7);ctx.fill();ctx.fillStyle='#2f291f';ctx.beginPath();ctx.ellipse(-12,-43,8,7,-.4,0,7);ctx.ellipse(12,-43,8,7,.4,0,7);ctx.fill();ctx.fillStyle='#66523b';ctx.beginPath();ctx.ellipse(0,-48,15,11,0,0,7);ctx.fill();ctx.fillStyle='#1d1b16';ctx.beginPath();ctx.ellipse(0,-46,5,4,0,0,7);ctx.fill();ctx.strokeStyle='#2d281e';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-13,-29);ctx.lineTo(-20,-3);ctx.moveTo(13,-29);ctx.lineTo(20,-3);ctx.stroke();ctx.filter='none';ctx.restore()}
+function drawWeapon(){let base=H*.82;if(weapon==='musket'){ctx.save();ctx.translate(W*.58,H*.82);ctx.rotate(-.08+shake*.01);ctx.fillStyle='#28190d';ctx.fillRect(-18,55,54,170);ctx.fillStyle='#5a3c20';ctx.beginPath();ctx.moveTo(-6,40);ctx.lineTo(10,-80);ctx.lineTo(22,-82);ctx.lineTo(18,55);ctx.fill();ctx.fillStyle='#aaa58f';ctx.fillRect(5,-150,8,190);ctx.fillStyle='#4d3521';ctx.fillRect(-4,65,25,100);ctx.restore();if(flash>0){ctx.fillStyle='#ffd98a';ctx.beginPath();ctx.moveTo(W*.58+9,H*.82-150);ctx.lineTo(W*.58-18,H*.82-210);ctx.lineTo(W*.58+38,H*.82-205);ctx.fill()}}else{ctx.save();ctx.translate(W*.66,H*.82);ctx.rotate(-.5+(knifeTime>0?-1.1:0));ctx.fillStyle='#56371f';ctx.fillRect(-10,20,24,120);ctx.fillStyle='#bfc1b4';ctx.beginPath();ctx.moveTo(-8,30);ctx.lineTo(-18,-70);ctx.lineTo(15,-45);ctx.closePath();ctx.fill();ctx.strokeStyle='#f1edd7';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-16,-65);ctx.lineTo(10,-42);ctx.stroke();ctx.restore()}}
+// Mobile controls
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null,joy={x:0,y:0};stick.addEventListener('touchstart',e=>{stickId=e.changedTouches[0].identifier},{passive:true});stick.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===stickId){let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=t.clientX-cx,dy=t.clientY-cy,len=Math.hypot(dx,dy)||1,m=Math.min(38,len/len);joy.x=dx/38;joy.y=dy/38;knob.style.transform=`translate(${dx/len*Math.min(38,len)}px,${dy/len*Math.min(38,len)}px)`}}},{passive:false});stick.addEventListener('touchend',()=>{stickId=null;joy.x=joy.y=0;knob.style.transform=''});
+setInterval(()=>{if(running&&stickId!==null){if(Math.abs(joy.y)>.2)move(-joy.y,.033);player.a+=joy.x*.035}},33);
+document.getElementById('fireTouch').addEventListener('pointerdown',e=>{e.preventDefault();action()});document.getElementById('knifeTouch').addEventListener('pointerdown',e=>{e.preventDefault();equipKnife()});
+})();
+</script>
+</body>
+</html>
