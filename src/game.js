@@ -88,9 +88,17 @@ function drawPlayer(){
  // legs
  ctx.fillStyle='#5b63a8';roundRect(-20,18,15,32,7);roundRect(5,18,15,32,7);
  ctx.fillStyle='#fff';roundRect(-24,43,20,10,5);roundRect(4,43,20,10,5);
- // soft bloom suit/body
+ // soft bloom suit/body: comically oversized, fully clothed cartoon proportions
  ctx.fillStyle='#ff759f';ctx.beginPath();ctx.ellipse(0,4,38+g*.55,31+g*.25,0,0,7);ctx.fill();
  ctx.fillStyle='#ff91b1';ctx.beginPath();ctx.ellipse(0,-17,38+g*.55,34+g*.25,0,0,7);ctx.fill();
+ // Large, deliberately silly bust silhouette
+ const bustSize=28+g*1.35;
+ ctx.fillStyle='#ff759f';
+ ctx.beginPath();ctx.ellipse(-18+bustSize*.08,1,bustSize*.48,bustSize*.57,-.12,0,7);ctx.fill();
+ ctx.beginPath();ctx.ellipse(18-bustSize*.08,1,bustSize*.48,bustSize*.57,.12,0,7);ctx.fill();
+ ctx.fillStyle='#ff91b1';
+ ctx.beginPath();ctx.ellipse(-18+bustSize*.08,-4,bustSize*.38,bustSize*.43,-.12,0,7);ctx.fill();
+ ctx.beginPath();ctx.ellipse(18-bustSize*.08,-4,bustSize*.38,bustSize*.43,.12,0,7);ctx.fill();
  // head
  ctx.fillStyle='#ffd4bb';ctx.beginPath();ctx.arc(0,-45,23+g*.15,0,7);ctx.fill();
  ctx.fillStyle='#573d68';ctx.beginPath();ctx.arc(-3,-52,24+g*.15,Math.PI,Math.PI*2);ctx.quadraticCurveTo(18,-42,14,-28);ctx.quadraticCurveTo(2,-38,-18,-30);ctx.quadraticCurveTo(-24,-42,-3,-52);ctx.fill();
