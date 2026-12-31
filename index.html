@@ -4,11 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Bearhunt 1891</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232b2f20'/%3E%3Ccircle cx='20' cy='20' r='8' fill='%2351402f'/%3E%3Ccircle cx='44' cy='20' r='8' fill='%2351402f'/%3E%3Ccircle cx='32' cy='34' r='20' fill='%2366523b'/%3E%3Cellipse cx='32' cy='42' rx='10' ry='8' fill='%231d1b16'/%3E%3C/svg%3E" />
   <style>
     :root { --ink:#f4e7c8; --gold:#d7a94d; --rust:#9b412c; --green:#344a32; }
     * { box-sizing:border-box; }
     html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#15170f; font-family:Georgia,"Times New Roman",serif; color:var(--ink); }
-    canvas { display:block; width:100%; height:100%; }
+    canvas { display:block; width:100%; height:100%; touch-action:none; }
     #grain { position:fixed; inset:0; pointer-events:none; z-index:4; opacity:.12; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"); }
     #crosshair { position:fixed; left:50%; top:50%; width:17px; height:17px; transform:translate(-50%,-50%); z-index:5; opacity:.9; }
     #crosshair:before,#crosshair:after { content:""; position:absolute; background:rgba(250,245,220,.9); box-shadow:0 0 3px #1a160a; }
@@ -38,10 +39,11 @@
     #touch { display:none; position:fixed; inset:0; z-index:10; pointer-events:none; }
     #stick { position:absolute; left:22px; bottom:108px; width:110px; height:110px; border:1px solid rgba(229,211,159,.25); border-radius:50%; background:rgba(29,35,24,.2); pointer-events:auto; }
     #knob { position:absolute; left:35px; top:35px; width:40px; height:40px; border-radius:50%; background:rgba(231,215,171,.35); }
-    .touch-btn { position:absolute; right:22px; width:74px; height:74px; border:1px solid rgba(229,211,159,.5); border-radius:50%; background:rgba(41,49,31,.62); color:#f5e8c2; font:700 13px Georgia,serif; pointer-events:auto; }
+    .touch-btn { position:absolute; right:22px; width:74px; height:74px; min-width:0; padding:0; border:1px solid rgba(229,211,159,.5); border-radius:50%; background:rgba(41,49,31,.62); color:#f5e8c2; font:700 13px Georgia,serif; pointer-events:auto; touch-action:none; -webkit-tap-highlight-color:transparent; }
     #fireTouch { bottom:118px; } #knifeTouch { bottom:34px; right:110px; }
-    @media (pointer:coarse), (max-width:800px) { #touch { display:block; } #bars { bottom:18px; left:140px; width:170px; } #ammoBox { bottom:16px; } #crosshair { display:none; } }
-    @media (max-width:600px) { #top { left:12px; right:12px; top:10px; } .title { font-size:16px; } #bars { left:12px; bottom:10px; width:150px; } #ammoBox { right:12px; } #ammo { font-size:34px; } }
+    @media (pointer:coarse), (max-width:800px) { #touch { display:block; } #bars { bottom:18px; left:140px; width:130px; } #ammoBox { bottom:16px; } #crosshair { display:none; } }
+    @media (max-width:600px) { #top { left:12px; right:12px; top:10px; } .title { font-size:16px; } #bars { left:12px; bottom:10px; width:150px; } #ammoBox { right:12px; } #ammo { font-size:34px; } .touch-btn { width:64px; height:64px; } #fireTouch { bottom:98px; right:18px; } #knifeTouch { bottom:26px; right:98px; } #stick { left:16px; bottom:88px; width:100px; height:100px; } #knob { left:30px; top:30px; width:40px; height:40px; } }
+    @media (max-height:520px) { .panel { width:min(680px,calc(100% - 24px)); padding:16px 24px 15px; } .panel h1 { font-size:clamp(36px,9vh,54px); } .panel h1 span { margin-top:6px; } .panel p { margin:10px auto; font-size:13px; line-height:1.45; } .panel br { display:none; } .controls { gap:7px 14px; font-size:10px; } .panel button { height:40px; margin-top:12px; } }
   </style>
 </head>
 <body>
@@ -54,58 +56,117 @@
   </div>
   <div id="touch"><div id="stick"><div id="knob"></div></div><button class="touch-btn" id="knifeTouch">KNIFE</button><button class="touch-btn" id="fireTouch">FIRE</button></div>
   <div id="overlay">
-    <div class="panel"><h1>Bearhunt<span>Territory 1891</span></h1><p>Patrol the frozen timber. Keep your musket loaded and use the knife only when a bear gets close.</p><div class="controls"><span><b>WASD</b> Move</span><span><b>Mouse</b> Aim</span><span><b>Click</b> Fire</span><span><b>Q / 2</b> Knife</span><span><b>R</b> Reload</span></div><br><button id="start">Begin the hunt</button></div>
+    <div class="panel"><h1>Bearhunt<span>Territory 1891</span></h1><p>Patrol the frozen timber. Fell twelve bears before they bring you down; keep your musket loaded and use the knife when one gets close. On touch screens, use the stick to move and the buttons to fire or switch weapons.</p><div class="controls"><span><b>W/S</b> Move</span><span><b>A/D</b> Turn</span><span><b>Mouse</b> Aim</span><span><b>Click</b> Fire</span><span><b>Q / 1-2</b> Weapons</span><span><b>R</b> Reload</span></div><br><button id="start">Begin the hunt</button></div>
   </div>
 <script>
 (() => {
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-let W,H,dpr;function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+let W,H,dpr,FOCAL;function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;FOCAL=Math.min(H*.86,Math.max(W*1.05,H*.55));canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
 const overlay=document.getElementById('overlay'),startBtn=document.getElementById('start'),healthEl=document.getElementById('health'),ammoEl=document.getElementById('ammo'),killsEl=document.getElementById('kills'),weaponName=document.getElementById('weaponName'),message=document.getElementById('message'),damageEl=document.getElementById('damage');
-let running=false,won=false,keys={},mouseX=W/2,weapon='musket',ammo=1,reserve=18,reloading=false,reloadTimer=0,kills=0,health=100,last=0,shake=0,flash=0,knifeTime=0;
+const isTouch=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(pointer:fine)').matches);
+let running=false,won=false,keys={},mouseX=W/2,weapon='musket',ammo=1,reserve=18,reloading=false,reloadTimer=0,kills=0,health=100,last=0,shake=0,flash=0,knifeTime=0,knifeReady=0;
 const player={x:500,y:450,a:0};
 let bears=[];
-function spawnBear(){const side=Math.floor(Math.random()*4);let x,y;if(side<2){x=Math.random()*1000;y=side?900:0}else{x=side===2?0:1000;y=Math.random()*900};bears.push({x,y,hp:3,max:3,a:Math.random()*6.28,hurt:0,attack:0,dead:false,fade:1});}
-for(let i=0;i<7;i++)spawnBear();
-const trees=[];for(let i=0;i<70;i++){let x=Math.random()*1000,y=Math.random()*900;if(Math.hypot(x-player.x,y-player.y)<100)y+=150;trees.push({x,y,s:.7+Math.random()*1.2,h:Math.random()*25,lean:(Math.random()-.5)*.3})}
+function spawnBear(x,y){if(x===undefined){const side=Math.floor(Math.random()*4);if(side<2){x=Math.random()*1000;y=side?900:0}else{x=side===2?0:1000;y=Math.random()*900}}bears.push({x,y,hp:3,max:3,a:Math.random()*6.28,hurt:0,attack:0,dead:false,fade:1});}
+function fillBears(){bears=[];for(let i=0;i<5;i++)spawnBear();spawnBear(780,395);spawnBear(815,515);}
+fillBears();
+const trees=[];for(let i=0;i<70;i++){let x=0,y=0;for(let tries=0;tries<40;tries++){x=Math.random()*1000;y=Math.random()*900;const dx=x-500,dy=y-450;if(Math.hypot(dx,dy)<130||(dx>20&&dx<420&&Math.abs(dy)<60+dx*.24))continue;break}trees.push({x,y,s:.7+Math.random()*1.2,h:Math.random()*25,lean:(Math.random()-.5)*.3})}
 const rocks=[];for(let i=0;i<35;i++)rocks.push({x:Math.random()*1000,y:Math.random()*900,s:3+Math.random()*12});
 function showMessage(text){message.textContent=text;message.style.opacity=1;clearTimeout(showMessage.t);showMessage.t=setTimeout(()=>message.style.opacity=0,1300)}
-function reset(){clearTimeout(reloadTimer);player.x=500;player.y=450;player.a=0;health=100;ammo=1;reserve=18;kills=0;reloading=false;weapon='musket';bears=[];for(let i=0;i<7;i++)spawnBear();won=false;updateHud();}
+function reset(){clearTimeout(reloadTimer);player.x=500;player.y=450;player.a=0;health=100;ammo=1;reserve=18;kills=0;reloading=false;knifeTime=0;knifeReady=0;shake=0;flash=0;damageEl.style.opacity=0;weapon='musket';document.getElementById('knifeTouch').textContent='Knife';fillBears();won=false;updateHud();}
 function updateHud(){healthEl.style.width=Math.max(0,health)+'%';killsEl.textContent=kills;if(weapon==='musket')ammoEl.innerHTML=ammo+' <span>/ '+reserve+'</span>';else ammoEl.innerHTML='\u2606';weaponName.textContent=weapon==='musket'?'Musket':'Knife';}
-startBtn.onclick=()=>{overlay.classList.add('hidden');if(won||health<=0)reset();running=true;canvas.requestPointerLock&&canvas.requestPointerLock();last=performance.now();requestAnimationFrame(loop)};
+startBtn.onclick=()=>{overlay.classList.add('hidden');if(won||health<=0)reset();running=true;if(!isTouch&&canvas.requestPointerLock)canvas.requestPointerLock();last=performance.now();requestAnimationFrame(loop)};
 addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){player.a+=e.movementX*.0025}else if(running){player.a+=(e.clientX-mouseX)*.004;mouseX=e.clientX}});
-addEventListener('mousedown',e=>{if(running&&e.button===0)action()});
-addEventListener('keydown',e=>{const key=e.key.toLowerCase();keys[key]=true;if(key==='r')reload();if(key==='q'||key==='2')equipKnife();if(key==='1')equipMusket();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('mousedown',e=>{if(running&&e.button===0){if(!isTouch&&!document.pointerLockElement&&canvas.requestPointerLock)canvas.requestPointerLock();action()}});
+addEventListener('keydown',e=>{const key=e.key.toLowerCase();keys[key]=true;if(key==='r')reload();if(key==='q'){if(weapon==='knife')equipMusket();else equipKnife()}if(key==='2')equipKnife();if(key==='1')equipMusket();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 canvas.addEventListener('touchstart',e=>{if(running&&e.target===canvas){const t=e.changedTouches[0];aimTouch(t.clientX,t.clientY)}},{passive:true});
- function aimTouch(x,y){const dx=x-W/2,dy=y-H*.72;player.a=norm(Math.atan2(dy,dx));}
-function equipKnife(){weapon='knife';updateHud();showMessage('Knife drawn')}function equipMusket(){weapon='musket';updateHud();showMessage('Musket ready')}
+ function aimTouch(x,y){player.a=norm(player.a+Math.atan2(x-W/2,FOCAL));}
+function equipKnife(){weapon='knife';updateHud();showMessage('Knife drawn');document.getElementById('knifeTouch').textContent='Musket'}function equipMusket(){weapon='musket';updateHud();showMessage('Musket ready');document.getElementById('knifeTouch').textContent='Knife'}
 function reload(){if(reloading||weapon!=='musket'||ammo>0||reserve<=0)return;reloading=true;showMessage('Packing the charge');reloadTimer=setTimeout(()=>{if(running&&!won){ammo=1;reserve--;reloading=false;updateHud()}},1350)}
-function action(){if(reloading)return;if(weapon==='knife'){knifeTime=.18;for(const b of bears){if(!b.dead&&Math.hypot(b.x-player.x,b.y-player.y)<58){b.hp-=2;b.hurt=.25;if(b.hp<=0)killBear(b)}}}else{if(ammo<=0){showMessage('Empty — reload');reload();return}ammo--;flash=.12;shake=8;updateHud();let target=null,targetDistance=Infinity;for(const b of bears){if(!b.dead){let dx=b.x-player.x,dy=b.y-player.y,ang=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(ang-player.a),Math.cos(ang-player.a)),dist=Math.hypot(dx,dy);if(Math.abs(diff)<.12+25/dist&&dist<260&&dist<targetDistance){target=b;targetDistance=dist}}}if(target){target.hp-=3;target.hurt=.3;if(target.hp<=0)killBear(target)}if(ammo===0)setTimeout(()=>{if(running&&weapon==='musket'&&ammo===0&&reserve>0)showMessage('Press R to reload')},300)}}
-function killBear(b){b.dead=true;kills++;updateHud();if(kills>=12){won=true;running=false;setTimeout(()=>{document.querySelector('.panel h1').innerHTML='Hunt complete<span>Territory cleared</span>';document.querySelector('.panel p').textContent=`You felled ${kills} bears. The timber is quiet—for now.`;startBtn.textContent='Hunt again';overlay.classList.remove('hidden')},600)}}
+function action(){if(reloading)return;if(weapon==='knife'){const now=performance.now();if(now<knifeReady)return;knifeReady=now+260;knifeTime=.18;for(const b of bears){if(!b.dead&&Math.hypot(b.x-player.x,b.y-player.y)<58){b.hp-=2;b.hurt=.25;if(b.hp<=0)killBear(b)}}}else{if(ammo<=0){showMessage('Empty — reload');reload();return}ammo--;flash=.12;shake=8;updateHud();let target=null,targetDistance=Infinity;for(const b of bears){if(!b.dead){let dx=b.x-player.x,dy=b.y-player.y,ang=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(ang-player.a),Math.cos(ang-player.a)),dist=Math.hypot(dx,dy);if(Math.abs(diff)<.12+25/dist&&dist<260&&dist<targetDistance){target=b;targetDistance=dist}}}if(target){target.hp-=3;target.hurt=.3;if(target.hp<=0)killBear(target)}if(ammo===0)setTimeout(()=>{if(running&&weapon==='musket'&&ammo===0&&reserve>0&&!reloading)showMessage('Press R to reload')},300)}}
+function killBear(b){b.dead=true;kills++;updateHud();if(kills>=12){won=true;running=false;if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>{document.querySelector('.panel h1').innerHTML='Hunt complete<span>Territory cleared</span>';document.querySelector('.panel p').textContent=`You felled ${kills} bears. The timber is quiet—for now.`;startBtn.textContent='Hunt again';overlay.classList.remove('hidden')},600)}}
 function norm(a){while(a>Math.PI)a-=Math.PI*2;while(a< -Math.PI)a+=Math.PI*2;return a}
-function loop(t){if(!running)return;let dt=Math.min(.033,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)}
+function loop(t){if(!running)return;let dt=Math.min(.1,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)}
 function update(dt){if(keys.w||keys.arrowup)move(1,dt);if(keys.s||keys.arrowdown)move(-1,dt);if(keys.a||keys.arrowleft)player.a-=1.7*dt;if(keys.d||keys.arrowright)player.a+=1.7*dt;
-  for(const b of bears){if(b.dead){b.fade-=dt*.7;continue}let dx=player.x-b.x,dy=player.y-b.y,dist=Math.hypot(dx,dy);b.a=Math.atan2(dy,dx);if(b.hurt>0)b.hurt-=dt;if(dist>45){let spd=(dist<150?34:20)*(1+b.hurt*.2);b.x+=Math.cos(b.a)*spd*dt;b.y+=Math.sin(b.a)*spd*dt}else if(b.attack<=0){b.attack=1.1;health-=12;updateHud();damageEl.style.opacity=.8;setTimeout(()=>damageEl.style.opacity=0,110);shake=12;if(health<=0){running=false;setTimeout(()=>{document.querySelector('.panel h1').innerHTML='You fell<span>The bear won</span>';document.querySelector('.panel p').textContent=`You felled ${kills} bears before the territory claimed you.`;startBtn.textContent='Try again';overlay.classList.remove('hidden')},400)}}b.attack-=dt}
+  for(const b of bears){if(b.dead){b.fade-=dt*.7;continue}let dx=player.x-b.x,dy=player.y-b.y,dist=Math.hypot(dx,dy);b.a=Math.atan2(dy,dx);if(b.hurt>0)b.hurt-=dt;if(dist>45){let spd=(dist<150?34:20)*(1+b.hurt*.2);b.x+=Math.cos(b.a)*spd*dt;b.y+=Math.sin(b.a)*spd*dt}else if(b.attack<=0){b.attack=1.1;health-=12;updateHud();damageEl.style.opacity=.8;setTimeout(()=>damageEl.style.opacity=0,110);shake=12;if(health<=0){running=false;if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>{document.querySelector('.panel h1').innerHTML='You fell<span>The bear won</span>';document.querySelector('.panel p').textContent=`You felled ${kills} bears before the territory claimed you.`;startBtn.textContent='Try again';overlay.classList.remove('hidden')},400)}}b.attack-=dt}
   if(bears.every(b=>b.dead)){for(let i=0;i<5;i++)spawnBear()}
   flash-=dt;if(knifeTime>0)knifeTime-=dt;if(shake>0)shake-=dt*24;
 }
 function move(dir,dt){let nx=player.x+Math.cos(player.a)*170*dt*dir,ny=player.y+Math.sin(player.a)*170*dt*dir;if(nx>25&&nx<975)player.x=nx;if(ny>25&&ny<875)player.y=ny}
-function project(x,y,z=0){let dx=x-player.x,dy=y-player.y,cs=Math.cos(-player.a),sn=Math.sin(-player.a),rx=dx*cs-dy*sn,ry=dx*sn+dy*cs;let scale=H/(ry+300);return {x:W/2+rx*scale,y:H*.72-z*scale,scale,ry}}
-function draw(){ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);let sky=ctx.createLinearGradient(0,0,0,H*.72);sky.addColorStop(0,'#8ba0a0');sky.addColorStop(.55,'#c2bda1');sky.addColorStop(1,'#7f846c');ctx.fillStyle=sky;ctx.fillRect(-10,-10,W+20,H*.72+10);
-ctx.fillStyle='#5d664f';ctx.beginPath();ctx.moveTo(0,H*.52);for(let x=0;x<=W;x+=50)ctx.lineTo(x,H*.50-Math.sin(x*.02)*18+Math.cos(x*.037)*3);ctx.lineTo(W,H*.72);ctx.lineTo(0,H*.72);ctx.fill();
-let ground=ctx.createLinearGradient(0,H*.55,0,H);ground.addColorStop(0,'#8b9274');ground.addColorStop(1,'#555941');ctx.fillStyle=ground;ctx.fillRect(0,H*.72,W,H*.28);
-ctx.globalAlpha=.12;ctx.fillStyle='#d9d7ba';for(let i=-5;i<12;i++){ctx.beginPath();ctx.ellipse(i*120+(player.x*.05)%120,H*.78+(i%3)*50,140,18,0,0,7);ctx.fill()}ctx.globalAlpha=1;
-let objects=[];for(const t of trees)objects.push({type:'tree',...t});for(const r of rocks)objects.push({type:'rock',...r});for(const b of bears)objects.push({type:'bear',b});objects.sort((a,b)=>{let pa=project(a.type==='bear'?a.b.x:a.x,a.type==='bear'?a.b.y:a.y).ry,pb=project(b.type==='bear'?b.b.x:b.x,b.type==='bear'?b.b.y:b.y).ry;return pb-pa});
-for(const o of objects){if(o.type==='tree')drawTree(o);else if(o.type==='rock')drawRock(o);else if(!o.b.dead||o.b.fade>0)drawBear(o.b)}
- drawWeapon();ctx.restore();if(flash>0){ctx.fillStyle=`rgba(255,220,150,${flash*5})`;ctx.fillRect(0,0,W,H)}
+const EYE=50,NEAR=24;
+function camDepth(x,y){const dx=x-player.x,dy=y-player.y;return dx*Math.cos(player.a)+dy*Math.sin(player.a)}
+function project(x,y,z=0){const dx=x-player.x,dy=y-player.y,cs=Math.cos(player.a),sn=Math.sin(player.a),depth=dx*cs+dy*sn;if(depth<NEAR)return null;const lateral=-dx*sn+dy*cs,scale=FOCAL/depth;return {x:W/2+lateral*scale,y:H*.46+(EYE-z)*scale,scale,depth}}
+function draw(){
+  ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  const hz=H*.46,gh=H-hz;
+  let sky=ctx.createLinearGradient(0,0,0,hz+30);sky.addColorStop(0,'#6f8998');sky.addColorStop(.55,'#b3bcb2');sky.addColorStop(1,'#ddd2af');ctx.fillStyle=sky;ctx.fillRect(-20,-20,W+40,hz+32);
+  let sun=ctx.createRadialGradient(W*.27,hz*.66,4,W*.27,hz*.66,Math.min(W,H)*.44);sun.addColorStop(0,'rgba(255,240,196,.58)');sun.addColorStop(.35,'rgba(255,232,178,.16)');sun.addColorStop(1,'rgba(255,232,178,0)');ctx.fillStyle=sun;ctx.fillRect(0,0,W,hz+32);
+  ctx.fillStyle='#7d8b7e';ctx.beginPath();ctx.moveTo(0,hz);
+  for(let x=0;x<=W;x+=40)ctx.lineTo(x,hz-28-Math.sin(x*.008+1.2)*20-Math.sin(x*.021)*10);
+  ctx.lineTo(W,hz+20);ctx.lineTo(0,hz+20);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#667463';ctx.beginPath();ctx.moveTo(0,hz+9);
+  for(let x=0;x<=W;x+=40)ctx.lineTo(x,hz-12-Math.sin(x*.013+3.4)*12-Math.sin(x*.027)*6);
+  ctx.lineTo(W,hz+20);ctx.lineTo(0,hz+20);ctx.closePath();ctx.fill();
+  let ground=ctx.createLinearGradient(0,hz,0,H);ground.addColorStop(0,'#a6a68e');ground.addColorStop(.25,'#8b8f75');ground.addColorStop(1,'#4b513d');ctx.fillStyle=ground;ctx.fillRect(0,hz,W,gh);
+  ctx.save();ctx.globalAlpha=.13;ctx.fillStyle='#e5e2cd';
+  const scroll=((-player.x*.22)%280+280)%280;
+  const rows=[[hz+gh*.05,W*.56,gh*.018],[hz+gh*.15,W*.36,gh*.028],[hz+gh*.32,W*.26,gh*.045],[hz+gh*.62,W*.17,gh*.075]];
+  for(const [base,w,h] of rows){for(let i=-1;i<Math.ceil(W/300)+2;i++){ctx.beginPath();ctx.ellipse(scroll+i*300+(Math.floor(i/1)%2?64:0),base,w,h,0,0,7);ctx.fill()}}
+  ctx.restore();
+  let haze=ctx.createLinearGradient(0,hz-54,0,hz+gh*.2);haze.addColorStop(0,'rgba(206,200,177,0)');haze.addColorStop(.34,'rgba(206,200,177,.36)');haze.addColorStop(1,'rgba(206,200,177,0)');ctx.fillStyle=haze;ctx.fillRect(0,hz-54,W,gh*.2+54);
+  let objects=[];for(const t of trees)objects.push({type:'tree',...t});for(const r of rocks)objects.push({type:'rock',...r});for(const b of bears)objects.push({type:'bear',b});
+  objects.sort((a,b)=>{let ax=a.type==='bear'?a.b.x:a.x,ay=a.type==='bear'?a.b.y:a.y,bx=b.type==='bear'?b.b.x:b.x,by=b.type==='bear'?b.b.y:b.y;return camDepth(bx,by)-camDepth(ax,ay)});
+  for(const o of objects){if(o.type==='tree')drawTree(o);else if(o.type==='rock')drawRock(o);else if(!o.b.dead||o.b.fade>0)drawBear(o.b)}
+  drawWeapon();ctx.restore();if(flash>0){ctx.fillStyle=`rgba(255,220,150,${flash*5})`;ctx.fillRect(0,0,W,H)}
 }
-function drawTree(t){let p=project(t.x,t.y);if(p.ry<10||p.ry>700)return;let h=95*p.scale*t.s,w=22*p.scale*t.s;ctx.save();ctx.globalAlpha=Math.min(1,p.ry/40);ctx.translate(p.x,p.y);ctx.fillStyle='#3a3328';ctx.beginPath();ctx.moveTo(-w*.25,0);ctx.lineTo(-w*.12,-h);ctx.lineTo(w*.12,-h);ctx.lineTo(w*.25,0);ctx.fill();ctx.fillStyle='#273a28';for(let i=0;i<5;i++){let y=-h*.25-i*h*.12,ww=w*(2-i*.22);ctx.beginPath();ctx.moveTo(0,y-h*.22);ctx.lineTo(-ww,y+h*.12);ctx.lineTo(ww,y+h*.12);ctx.fill()}ctx.restore()}
-function drawRock(r){let p=project(r.x,r.y);if(p.ry<10||p.ry>700)return;let s=r.s*p.scale;ctx.fillStyle='#777866';ctx.beginPath();ctx.moveTo(p.x-s,p.y);ctx.lineTo(p.x-s*.7,p.y-s*.5);ctx.lineTo(p.x+s*.3,p.y-s*.7);ctx.lineTo(p.x+s,p.y);ctx.fill()}
-function drawBear(b){let p=project(b.x,b.y);if(p.ry<10||p.ry>700)return;let s=Math.max(.15,400/p.ry);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(norm(b.a-player.a));ctx.globalAlpha=b.fade;ctx.scale(s,s);if(b.hurt>0)ctx.filter='brightness(1.8) sepia(.4)';ctx.fillStyle='#51402f';ctx.beginPath();ctx.ellipse(0,-20,22,32,-.15,0,7);ctx.fill();ctx.fillStyle='#2f291f';ctx.beginPath();ctx.ellipse(-12,-43,8,7,-.4,0,7);ctx.ellipse(12,-43,8,7,.4,0,7);ctx.fill();ctx.fillStyle='#66523b';ctx.beginPath();ctx.ellipse(0,-48,15,11,0,0,7);ctx.fill();ctx.fillStyle='#1d1b16';ctx.beginPath();ctx.ellipse(0,-46,5,4,0,0,7);ctx.fill();ctx.strokeStyle='#2d281e';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-13,-29);ctx.lineTo(-20,-3);ctx.moveTo(13,-29);ctx.lineTo(20,-3);ctx.stroke();ctx.filter='none';ctx.restore()}
-function drawWeapon(){let base=H*.82;if(weapon==='musket'){ctx.save();ctx.translate(W*.58,H*.82);ctx.rotate(-.08+shake*.01);ctx.fillStyle='#28190d';ctx.fillRect(-18,55,54,170);ctx.fillStyle='#5a3c20';ctx.beginPath();ctx.moveTo(-6,40);ctx.lineTo(10,-80);ctx.lineTo(22,-82);ctx.lineTo(18,55);ctx.fill();ctx.fillStyle='#aaa58f';ctx.fillRect(5,-150,8,190);ctx.fillStyle='#4d3521';ctx.fillRect(-4,65,25,100);ctx.restore();if(flash>0){ctx.fillStyle='#ffd98a';ctx.beginPath();ctx.moveTo(W*.58+9,H*.82-150);ctx.lineTo(W*.58-18,H*.82-210);ctx.lineTo(W*.58+38,H*.82-205);ctx.fill()}}else{ctx.save();ctx.translate(W*.66,H*.82);ctx.rotate(-.5+(knifeTime>0?-1.1:0));ctx.fillStyle='#56371f';ctx.fillRect(-10,20,24,120);ctx.fillStyle='#bfc1b4';ctx.beginPath();ctx.moveTo(-8,30);ctx.lineTo(-18,-70);ctx.lineTo(15,-45);ctx.closePath();ctx.fill();ctx.strokeStyle='#f1edd7';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-16,-65);ctx.lineTo(10,-42);ctx.stroke();ctx.restore()}}
+function drawTree(t){let p=project(t.x,t.y);if(!p)return;let h=95*p.scale*t.s,w=22*p.scale*t.s;if(p.x<-w*2.6||p.x>W+w*2.6)return;ctx.save();ctx.globalAlpha=Math.max(.38,Math.min(1,1.25-p.depth/1150))*Math.min(1,(p.depth-18)/32);ctx.translate(p.x,p.y);ctx.fillStyle='#3a3328';ctx.beginPath();ctx.moveTo(-w*.25,0);ctx.lineTo(-w*.12,-h*.58);ctx.lineTo(w*.12,-h*.58);ctx.lineTo(w*.25,0);ctx.fill();ctx.fillStyle='#263a29';for(let i=0;i<5;i++){let y=-h*.25-i*h*.12,ww=w*(2-i*.22);ctx.beginPath();ctx.moveTo(0,y-h*.22);ctx.lineTo(-ww,y+h*.12);ctx.lineTo(ww,y+h*.12);ctx.fill()}ctx.fillStyle='rgba(226,231,216,.17)';for(let i=0;i<5;i++){let y=-h*.25-i*h*.12,ww=w*(2-i*.22);ctx.beginPath();ctx.moveTo(0,y-h*.22);ctx.lineTo(-ww*.6,y+h*.02);ctx.lineTo(0,y-h*.04);ctx.fill()}ctx.restore()}
+function drawRock(r){let p=project(r.x,r.y);if(!p)return;let s=r.s*p.scale;if(s<.7||p.x<-s||p.x>W+s)return;ctx.save();ctx.globalAlpha=Math.max(.45,Math.min(1,1.3-p.depth/1200));ctx.fillStyle='#747767';ctx.beginPath();ctx.moveTo(p.x-s,p.y);ctx.lineTo(p.x-s*.7,p.y-s*.5);ctx.lineTo(p.x+s*.3,p.y-s*.7);ctx.lineTo(p.x+s,p.y);ctx.fill();ctx.fillStyle='rgba(225,227,212,.25)';ctx.beginPath();ctx.moveTo(p.x-s*.7,p.y-s*.5);ctx.lineTo(p.x+s*.3,p.y-s*.7);ctx.lineTo(p.x+s*.2,p.y-s*.45);ctx.closePath();ctx.fill();ctx.restore()}
+function drawBear(b){
+  let p=project(b.x,b.y);if(!p)return;let s=p.scale;if(p.x<-80*s||p.x>W+80*s)return;
+  ctx.save();ctx.translate(p.x,p.y);ctx.globalAlpha=Math.max(0,Math.min(1,b.fade));ctx.scale(s,s);
+  ctx.fillStyle='rgba(20,22,14,.3)';ctx.beginPath();ctx.ellipse(0,0,30,8,0,0,7);ctx.fill();
+  if(b.hurt>0)ctx.filter='brightness(1.8) sepia(.4)';
+  ctx.strokeStyle='#2b251c';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-16,-31);ctx.lineTo(-22,-3);ctx.moveTo(16,-31);ctx.lineTo(22,-3);ctx.stroke();
+  ctx.fillStyle='#51402f';ctx.beginPath();ctx.ellipse(0,-26,27,37,-.08,0,7);ctx.fill();
+  ctx.fillStyle='#453528';ctx.beginPath();ctx.ellipse(0,-43,23,17,0,0,7);ctx.fill();
+  ctx.fillStyle='#2f291f';ctx.beginPath();ctx.ellipse(-11,-65,6,6,-.4,0,7);ctx.ellipse(11,-65,6,6,.4,0,7);ctx.fill();
+  ctx.fillStyle='#6d5740';ctx.beginPath();ctx.ellipse(-11,-65,2.7,2.7,0,0,7);ctx.ellipse(11,-65,2.7,2.7,.4,0,7);ctx.fill();
+  ctx.fillStyle='#66523b';ctx.beginPath();ctx.ellipse(0,-56,15,13,0,0,7);ctx.fill();
+  ctx.fillStyle='#8d765a';ctx.beginPath();ctx.ellipse(0,-49,9,7,0,0,7);ctx.fill();
+  ctx.fillStyle='#1d1b16';ctx.beginPath();ctx.ellipse(0,-52,4.8,3.8,0,0,7);ctx.fill();
+  ctx.fillStyle='#14120e';ctx.beginPath();ctx.ellipse(-6,-61,1.8,1.8,0,0,7);ctx.ellipse(6,-61,1.8,1.8,0,0,7);ctx.fill();
+  ctx.strokeStyle='#332b21';ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-10,-65);ctx.lineTo(-4,-63);ctx.moveTo(10,-65);ctx.lineTo(4,-63);ctx.stroke();
+  ctx.fillStyle='#ede3cc';ctx.beginPath();ctx.moveTo(-4,-46);ctx.lineTo(-3,-41);ctx.lineTo(-1,-46);ctx.moveTo(4,-46);ctx.lineTo(3,-41);ctx.lineTo(1,-46);ctx.fill();
+  ctx.strokeStyle='#d8c9a6';ctx.lineWidth=1.6;ctx.beginPath();for(const x of [-22,22]){ctx.moveTo(x-3,-3);ctx.lineTo(x-4,0);ctx.moveTo(x,-3);ctx.lineTo(x,0);ctx.moveTo(x+3,-3);ctx.lineTo(x+4,0);}ctx.stroke();
+  ctx.filter='none';ctx.restore();
+}
+function drawWeapon(){
+  if(weapon==='musket'){
+    const gs=Math.min(1.15,Math.max(.72,W/1200)),ang=-.42,gx=W*.68,gy=H*.9;
+    ctx.save();ctx.translate(gx,gy);ctx.scale(gs,gs);ctx.rotate(ang+shake*.01);
+    ctx.fillStyle='#3b2412';ctx.beginPath();ctx.moveTo(-26,110);ctx.lineTo(-17,-52);ctx.lineTo(10,-66);ctx.lineTo(24,-38);ctx.lineTo(20,110);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#674423';ctx.beginPath();ctx.moveTo(-15,-30);ctx.lineTo(-8,-185);ctx.lineTo(10,-185);ctx.lineTo(15,-30);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#c9c5b2';ctx.fillRect(-3,-238,7,150);ctx.fillStyle='#7b786c';ctx.fillRect(4,-238,4,150);
+    ctx.fillStyle='#4e4b42';ctx.fillRect(-6,-242,16,10);
+    ctx.fillStyle='#3a2c1d';ctx.fillRect(10,-92,19,22);ctx.fillStyle='#8d8875';ctx.fillRect(15,-108,6,20);
+    ctx.fillStyle='#b79353';ctx.fillRect(-9,-70,22,6);ctx.fillRect(-8,-155,20,6);
+    ctx.strokeStyle='#9a8358';ctx.lineWidth=3;ctx.beginPath();ctx.arc(-10,38,11,0,Math.PI);ctx.stroke();
+    ctx.restore();
+    if(flash>0){const fx=gx+238*Math.sin(ang)*gs,fy=gy-238*Math.cos(ang)*gs;ctx.save();ctx.translate(fx,fy);ctx.fillStyle='rgba(255,217,138,'+Math.min(1,.65+flash*3)+')';ctx.beginPath();for(let i=0;i<10;i++){const r=(i%2?16:46)*gs,a=i/10*Math.PI*2;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore()}
+  }else{
+    ctx.save();ctx.translate(W*.66,H*.82);ctx.rotate(-.5+(knifeTime>0?-1.1:0));
+    ctx.fillStyle='#56371f';ctx.fillRect(-10,20,24,120);
+    ctx.fillStyle='#c9a35e';ctx.fillRect(-13,18,30,7);
+    ctx.fillStyle='#bfc1b4';ctx.beginPath();ctx.moveTo(-8,18);ctx.lineTo(-18,-70);ctx.lineTo(15,-45);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#f1edd7';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-16,-65);ctx.lineTo(10,-42);ctx.stroke();
+    ctx.restore();
+  }
+}
 // Mobile controls
-const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null,joy={x:0,y:0};stick.addEventListener('touchstart',e=>{stickId=e.changedTouches[0].identifier},{passive:true});stick.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===stickId){let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=t.clientX-cx,dy=t.clientY-cy,len=Math.hypot(dx,dy)||1,m=Math.min(38,len/len);joy.x=dx/38;joy.y=dy/38;knob.style.transform=`translate(${dx/len*Math.min(38,len)}px,${dy/len*Math.min(38,len)}px)`}}},{passive:false});stick.addEventListener('touchend',()=>{stickId=null;joy.x=joy.y=0;knob.style.transform=''});
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null,joy={x:0,y:0};stick.addEventListener('touchstart',e=>{stickId=e.changedTouches[0].identifier},{passive:true});stick.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===stickId){let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=t.clientX-cx,dy=t.clientY-cy,len=Math.hypot(dx,dy)||1;joy.x=dx/38;joy.y=dy/38;knob.style.transform=`translate(${dx/len*Math.min(38,len)}px,${dy/len*Math.min(38,len)}px)`}}},{passive:false});function releaseStick(){stickId=null;joy.x=joy.y=0;knob.style.transform=''}stick.addEventListener('touchend',releaseStick);stick.addEventListener('touchcancel',releaseStick);
 setInterval(()=>{if(running&&stickId!==null){if(Math.abs(joy.y)>.2)move(-joy.y,.033);player.a+=joy.x*.035}},33);
-document.getElementById('fireTouch').addEventListener('pointerdown',e=>{e.preventDefault();action()});document.getElementById('knifeTouch').addEventListener('pointerdown',e=>{e.preventDefault();equipKnife()});
+document.getElementById('fireTouch').addEventListener('pointerdown',e=>{e.preventDefault();action()});document.getElementById('knifeTouch').addEventListener('pointerdown',e=>{e.preventDefault();if(weapon==='knife')equipMusket();else equipKnife()});
+ updateHud();
 })();
 </script>
 </body>
